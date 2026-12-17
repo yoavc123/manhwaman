@@ -16,6 +16,7 @@ import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Delete
 import mihon.icons.materialsymbols.rounded.DragHandle
 import mihon.icons.materialsymbols.rounded.Edit
+import mihon.icons.materialsymbols.rounded.Folder
 import sh.calvin.reorderable.ReorderableCollectionItemScope
 import tachiyomi.domain.category.model.Category
 import tachiyomi.i18n.MR
@@ -25,6 +26,7 @@ import tachiyomi.presentation.core.i18n.stringResource
 @Composable
 fun ReorderableCollectionItemScope.CategoryListItem(
     category: Category,
+    onOrganize: () -> Unit,
     onRename: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
@@ -49,9 +51,15 @@ fun ReorderableCollectionItemScope.CategoryListItem(
                     .draggableHandle(),
             )
             Text(
-                text = category.name,
+                text = category.path,
                 modifier = Modifier.weight(1f),
             )
+            IconButton(onClick = onOrganize) {
+                Icon(
+                    imageVector = MaterialSymbols.Rounded.Folder,
+                    contentDescription = stringResource(MR.strings.organize_category),
+                )
+            }
             IconButton(onClick = onRename) {
                 Icon(
                     imageVector = MaterialSymbols.Rounded.Edit,

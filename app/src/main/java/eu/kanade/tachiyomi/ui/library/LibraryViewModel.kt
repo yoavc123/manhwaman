@@ -56,6 +56,7 @@ import tachiyomi.core.common.util.lang.pausedWhileUnsubscribed
 import tachiyomi.domain.category.interactor.GetCategories
 import tachiyomi.domain.category.interactor.SetMangaCategories
 import tachiyomi.domain.category.model.Category
+import tachiyomi.domain.category.model.ancestorsIncludingSelf
 import tachiyomi.domain.chapter.interactor.GetBookmarkedChaptersByMangaId
 import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
 import tachiyomi.domain.chapter.model.Chapter
@@ -292,10 +293,14 @@ class LibraryViewModel(
         categories: List<Category>,
         showSystemCategory: Boolean,
     ): Map<Category, List</* LibraryItem */ Long>> {
-        val groupCache = mutableMapOf</* Category */ Long, MutableList</* LibraryItem */ Long>>()
+        val byId = categories.associateBy { it.id }
+        val ancestors = categories.associate { it.id to byId.ancestorsIncludingSelf(it.id) }
+        val groupCache = mutableMapOf<Long, MutableSet<Long>>()
         forEach { item ->
             item.libraryManga.categories.forEach { categoryId ->
-                groupCache.getOrPut(categoryId) { mutableListOf() }.add(item.id)
+                ancestors[categoryId].orEmpty().forEach { id ->
+                    groupCache.getOrPut(id) { mutableSetOf() }.add(item.id)
+                }
             }
         }
         return categories.filter { showSystemCategory || !it.isSystemCategory }
@@ -841,7 +846,7 @@ class LibraryViewModel(
         ): LibraryToolbarTitle {
             val category = displayedCategories.getOrNull(page) ?: return LibraryToolbarTitle(defaultTitle)
             val categoryName = category.let {
-                if (it.isSystemCategory) defaultCategoryTitle else it.name
+                if (it.isSystemCategory) defaultCategoryTitle else it.path
             }
             val title = if (showCategoryTabs) defaultTitle else categoryName
             val count = when {

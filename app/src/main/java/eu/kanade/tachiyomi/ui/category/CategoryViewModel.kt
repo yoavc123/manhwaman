@@ -25,6 +25,7 @@ import mihon.core.metro.AppCoroutineScope
 import tachiyomi.domain.category.interactor.CreateCategoryWithName
 import tachiyomi.domain.category.interactor.DeleteCategory
 import tachiyomi.domain.category.interactor.GetCategories
+import tachiyomi.domain.category.interactor.MoveCategory
 import tachiyomi.domain.category.interactor.RenameCategory
 import tachiyomi.domain.category.interactor.ReorderCategory
 import tachiyomi.domain.category.model.Category
@@ -40,6 +41,7 @@ class CategoryViewModel(
     private val createCategoryWithName: CreateCategoryWithName,
     private val deleteCategory: DeleteCategory,
     private val reorderCategory: ReorderCategory,
+    private val moveCategory: MoveCategory,
     private val renameCategory: RenameCategory,
 ) : ViewModel() {
 
@@ -59,9 +61,17 @@ class CategoryViewModel(
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), CategoryScreenState.Loading)
 
-    fun createCategory(name: String) {
+    fun moveCategory(category: Category, parentId: Long?) {
         viewModelScope.launch {
-            when (createCategoryWithName.await(name)) {
+            if (!moveCategory.await(category.id, parentId)) {
+                _events.send(CategoryEvent.InternalError)
+            }
+        }
+    }
+
+    fun createCategory(name: String, parentId: Long?) {
+        viewModelScope.launch {
+            when (createCategoryWithName.await(name, parentId)) {
                 is CreateCategoryWithName.Result.InternalError -> _events.send(CategoryEvent.InternalError)
                 else -> {}
             }
@@ -106,7 +116,8 @@ class CategoryViewModel(
 }
 
 sealed interface CategoryDialog {
-    data object Create : CategoryDialog
+    data class Create(val parent: Category? = null) : CategoryDialog
+    data class Organize(val category: Category) : CategoryDialog
     data class Rename(val category: Category) : CategoryDialog
     data class Delete(val category: Category) : CategoryDialog
 }

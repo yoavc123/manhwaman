@@ -7,6 +7,8 @@ data class Category(
     val name: String,
     val order: Long,
     val flags: Long,
+    val parentId: Long? = null,
+    val path: String = name,
 ) : Serializable {
 
     val isSystemCategory: Boolean = id == UNCATEGORIZED_ID

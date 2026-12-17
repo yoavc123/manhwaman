@@ -1109,4 +1109,10 @@
     <string name="donationCampaign.paragraph3">Regardless, Mihon will continue to be maintained by me and the volunteers, and it will stay open source.</string>
     <string name="donationCampaign.contactPlatform">Discord</string>
     <string name="donationCampaign.dismiss">Dismiss</string>
+    <string name="organize_category">Organize subcategories</string>
+    <string name="add_subcategory">Add subcategory</string>
+    <string name="add_subcategory_under">Add under %1$s</string>
+    <string name="move_category_to">Move category and its subcategories to</string>
+    <string name="category_root">Top level</string>
+    <string name="category_promote_children">Direct subcategories will move to the top level and keep their titles.</string>
 </resources>

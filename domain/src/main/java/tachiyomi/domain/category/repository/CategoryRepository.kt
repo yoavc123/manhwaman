@@ -22,6 +22,8 @@ interface CategoryRepository {
 
     suspend fun insertAll(categories: List<NewCategory>)
 
+    suspend fun updateParent(categoryId: Long, parentId: Long?)
+
     suspend fun updateName(categoryId: Long, name: String)
 
     suspend fun updateFlags(categoryId: Long, flags: Long)

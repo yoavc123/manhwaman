@@ -50,7 +50,9 @@ import mihon.domain.source.interactor.UpdateMangaFromRemote
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.preference.getAndSet
 import tachiyomi.core.common.util.system.logcat
+import tachiyomi.domain.category.interactor.GetCategories
 import tachiyomi.domain.category.model.Category
+import tachiyomi.domain.category.model.withDescendants
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.chapter.model.NoChaptersException
 import tachiyomi.domain.library.model.LibraryManga
@@ -91,6 +93,8 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
     @Inject private lateinit var libraryPreferences: LibraryPreferences
 
     @Inject private lateinit var downloadManager: DownloadManager
+
+    @Inject private lateinit var getCategories: GetCategories
 
     @Inject private lateinit var getLibraryManga: GetLibraryManga
 
@@ -168,11 +172,17 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
     private suspend fun addMangaToQueue(categoryId: Long) {
         val libraryManga = getLibraryManga.await()
 
+        val byId = getCategories.await().associateBy { it.id }
         val listToUpdate = if (categoryId != -1L) {
-            libraryManga.filter { categoryId in it.categories }
+            val branch = byId.withDescendants(setOf(categoryId))
+            libraryManga.filter { manga -> manga.categories.any { it in branch } }
         } else {
-            val includedCategories = libraryPreferences.updateCategories.get().map { it.toLong() }
-            val excludedCategories = libraryPreferences.updateCategoriesExclude.get().map { it.toLong() }
+            val includedCategories = byId.withDescendants(
+                libraryPreferences.updateCategories.get().mapTo(mutableSetOf()) { it.toLong() },
+            )
+            val excludedCategories = byId.withDescendants(
+                libraryPreferences.updateCategoriesExclude.get().mapTo(mutableSetOf()) { it.toLong() },
+            )
 
             libraryManga.filter {
                 val included = includedCategories.isEmpty() || it.categories.intersect(includedCategories).isNotEmpty()

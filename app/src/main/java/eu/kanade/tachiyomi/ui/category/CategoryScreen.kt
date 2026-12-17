@@ -10,6 +10,7 @@ import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.category.CategoryScreen
 import eu.kanade.presentation.category.components.CategoryCreateDialog
 import eu.kanade.presentation.category.components.CategoryDeleteDialog
+import eu.kanade.presentation.category.components.CategoryOrganizeDialog
 import eu.kanade.presentation.category.components.CategoryRenameDialog
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.flow.collectLatest
@@ -33,7 +34,8 @@ fun CategoryScreen() {
 
     CategoryScreen(
         state = successState,
-        onClickCreate = { viewModel.showDialog(CategoryDialog.Create) },
+        onClickCreate = { viewModel.showDialog(CategoryDialog.Create()) },
+        onClickOrganize = { viewModel.showDialog(CategoryDialog.Organize(it)) },
         onClickRename = { viewModel.showDialog(CategoryDialog.Rename(it)) },
         onClickDelete = { viewModel.showDialog(CategoryDialog.Delete(it)) },
         onChangeOrder = viewModel::changeOrder,
@@ -42,10 +44,23 @@ fun CategoryScreen() {
 
     when (val dialog = successState.dialog) {
         null -> {}
-        CategoryDialog.Create -> {
+        is CategoryDialog.Organize -> {
+            CategoryOrganizeDialog(
+                category = dialog.category,
+                categories = successState.categories,
+                onDismissRequest = viewModel::dismissDialog,
+                onCreateChild = { viewModel.showDialog(CategoryDialog.Create(dialog.category)) },
+                onMove = {
+                    viewModel.moveCategory(dialog.category, it)
+                    viewModel.dismissDialog()
+                },
+            )
+        }
+        is CategoryDialog.Create -> {
             CategoryCreateDialog(
                 onDismissRequest = viewModel::dismissDialog,
-                onCreate = viewModel::createCategory,
+                onCreate = { viewModel.createCategory(it, dialog.parent?.id) },
+                parent = dialog.parent,
                 categories = successState.categories.fastMap { it.name },
             )
         }
@@ -61,6 +76,7 @@ fun CategoryScreen() {
             CategoryDeleteDialog(
                 onDismissRequest = viewModel::dismissDialog,
                 onDelete = { viewModel.deleteCategory(dialog.category.id) },
+                hasChildren = successState.categories.any { it.parentId == dialog.category.id },
                 category = dialog.category.name,
             )
         }

@@ -31,14 +31,57 @@ import eu.kanade.core.preference.asToggleableState
 import eu.kanade.presentation.category.visualName
 import tachiyomi.core.common.preference.CheckboxState
 import tachiyomi.domain.category.model.Category
+import tachiyomi.domain.category.model.ancestorsIncludingSelf
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
+fun CategoryOrganizeDialog(
+    category: Category,
+    categories: List<Category>,
+    onDismissRequest: () -> Unit,
+    onCreateChild: () -> Unit,
+    onMove: (Long?) -> Unit,
+) {
+    val parents = remember(categories, category.id) {
+        val byId = categories.associateBy { it.id }
+        categories.filter { category.id !in byId.ancestorsIncludingSelf(it.id) }
+    }
+    AlertDialog(
+        onDismissRequest = onDismissRequest,
+        title = { Text(category.path) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                TextButton(onClick = onCreateChild) {
+                    Text(stringResource(MR.strings.add_subcategory))
+                }
+                Text(
+                    text = stringResource(MR.strings.move_category_to),
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.padding(vertical = MaterialTheme.padding.small),
+                )
+                TextButton(onClick = { onMove(null) }, enabled = category.parentId != null) {
+                    Text(stringResource(MR.strings.category_root))
+                }
+                for (parent in parents) {
+                    TextButton(onClick = { onMove(parent.id) }, enabled = category.parentId != parent.id) {
+                        Text(parent.path)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismissRequest) { Text(stringResource(MR.strings.action_cancel)) }
+        },
+    )
+}
+
+@Composable
 fun CategoryCreateDialog(
     onDismissRequest: () -> Unit,
     onCreate: (String) -> Unit,
+    parent: Category?,
     categories: List<String>,
 ) {
     val nameState = rememberTextFieldState()
@@ -51,7 +94,7 @@ fun CategoryCreateDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = {
             TextButton(
-                enabled = name.isNotEmpty() && !nameAlreadyExists,
+                enabled = name.isNotBlank() && !nameAlreadyExists,
                 onClick = {
                     onCreate(name)
                     onDismissRequest()
@@ -66,7 +109,13 @@ fun CategoryCreateDialog(
             }
         },
         title = {
-            Text(text = stringResource(MR.strings.action_add_category))
+            Text(
+                if (parent == null) {
+                    stringResource(MR.strings.action_add_category)
+                } else {
+                    stringResource(MR.strings.add_subcategory_under, parent.path)
+                },
+            )
         },
         text = {
             OutlinedTextField(
@@ -113,7 +162,7 @@ fun CategoryRenameDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = {
             TextButton(
-                enabled = valueHasChanged && name.isNotEmpty() && !nameAlreadyExists,
+                enabled = valueHasChanged && name.isNotBlank() && !nameAlreadyExists,
                 onClick = {
                     onRename(name)
                     onDismissRequest()
@@ -158,6 +207,7 @@ fun CategoryRenameDialog(
 fun CategoryDeleteDialog(
     onDismissRequest: () -> Unit,
     onDelete: () -> Unit,
+    hasChildren: Boolean,
     category: String,
 ) {
     AlertDialog(
@@ -179,7 +229,10 @@ fun CategoryDeleteDialog(
             Text(text = stringResource(MR.strings.delete_category))
         },
         text = {
-            Text(text = stringResource(MR.strings.delete_category_confirmation, category))
+            Column {
+                Text(text = stringResource(MR.strings.delete_category_confirmation, category))
+                if (hasChildren) Text(stringResource(MR.strings.category_promote_children))
+            }
         },
     )
 }

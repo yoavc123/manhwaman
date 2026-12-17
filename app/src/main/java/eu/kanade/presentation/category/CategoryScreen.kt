@@ -33,6 +33,7 @@ import tachiyomi.presentation.core.util.plus
 fun CategoryScreen(
     state: CategoryScreenState.Success,
     onClickCreate: () -> Unit,
+    onClickOrganize: (Category) -> Unit,
     onClickRename: (Category) -> Unit,
     onClickDelete: (Category) -> Unit,
     onChangeOrder: (Category, Int) -> Unit,
@@ -66,6 +67,7 @@ fun CategoryScreen(
             categories = state.categories,
             lazyListState = lazyListState,
             paddingValues = paddingValues,
+            onClickOrganize = onClickOrganize,
             onClickRename = onClickRename,
             onClickDelete = onClickDelete,
             onChangeOrder = onChangeOrder,
@@ -78,6 +80,7 @@ private fun CategoryContent(
     categories: List<Category>,
     lazyListState: LazyListState,
     paddingValues: PaddingValues,
+    onClickOrganize: (Category) -> Unit,
     onClickRename: (Category) -> Unit,
     onClickDelete: (Category) -> Unit,
     onChangeOrder: (Category, Int) -> Unit,
@@ -89,7 +92,7 @@ private fun CategoryContent(
         onChangeOrder(item, to.index)
     }
 
-    LaunchedEffect(categories) {
+    LaunchedEffect(categories, reorderableState.isAnyItemDragging) {
         if (!reorderableState.isAnyItemDragging) {
             categoriesState.clear()
             categoriesState.addAll(categories)
@@ -112,6 +115,7 @@ private fun CategoryContent(
                 CategoryListItem(
                     modifier = Modifier.animateItem(),
                     category = category,
+                    onOrganize = { onClickOrganize(category) },
                     onRename = { onClickRename(category) },
                     onDelete = { onClickDelete(category) },
                 )

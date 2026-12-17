@@ -7,10 +7,13 @@ import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import tachiyomi.data.Database
 import tachiyomi.data.subscribeToList
 import tachiyomi.domain.category.model.Category
 import tachiyomi.domain.category.model.NewCategory
+import tachiyomi.domain.category.model.ancestorsIncludingSelf
+import tachiyomi.domain.category.model.inTreeOrder
 import tachiyomi.domain.category.repository.CategoryRepository
 
 @Inject
@@ -30,12 +33,14 @@ class CategoryRepositoryImpl(
         return database.categoryQueries
             .getCategories(::mapCategory)
             .awaitAsList()
+            .inTreeOrder()
     }
 
     override fun getAllAsFlow(): Flow<List<Category>> {
         return database.categoryQueries
             .getCategories(::mapCategory)
             .subscribeToList()
+            .map { it.inTreeOrder() }
     }
 
     override suspend fun getCategoriesByMangaId(mangaId: Long): List<Category> {
@@ -52,20 +57,33 @@ class CategoryRepositoryImpl(
 
     override suspend fun getCategoriesByMangaIds(mangaIds: List<Long>): Map<Long, List<Category>> {
         return database.categoryQueries
-            .getCategoriesByMangaIds(mangaIds) { mangaId, id, name, order, flags ->
-                mangaId to mapCategory(id, name, order, flags)
+            .getCategoriesByMangaIds(mangaIds) { mangaId, id, name, order, flags, parentId ->
+                mangaId to mapCategory(id, name, order, flags, parentId)
             }
             .awaitAsList()
             .groupBy({ it.first }, { it.second })
     }
 
     override suspend fun insert(category: NewCategory) {
-        database.categoryQueries.insert(name = category.name, flags = category.flags)
+        require(category.parentId != Category.UNCATEGORIZED_ID)
+        database.categoryQueries.insert(name = category.name, flags = category.flags, parentId = category.parentId)
     }
 
     override suspend fun insertAll(categories: List<NewCategory>) {
         database.transaction {
             categories.forEach { insert(it) }
+        }
+    }
+
+    override suspend fun updateParent(categoryId: Long, parentId: Long?) {
+        database.transaction {
+            val categories = getAll().associateBy { it.id }
+            require(categoryId > 0 && categoryId in categories)
+            if (parentId != null) {
+                require(parentId > 0 && parentId in categories)
+                require(categoryId !in categories.ancestorsIncludingSelf(parentId))
+            }
+            database.categoryQueries.updateParent(parentId = parentId, id = categoryId)
         }
     }
 
@@ -103,12 +121,14 @@ class CategoryRepositoryImpl(
         name: String,
         order: Long,
         flags: Long,
+        parentId: Long?,
     ): Category {
         return Category(
             id = id,
             name = name,
             order = order,
             flags = flags,
+            parentId = parentId,
         )
     }
 }
