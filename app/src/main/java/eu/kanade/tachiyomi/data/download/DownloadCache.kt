@@ -45,6 +45,7 @@ import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.protobuf.ProtoBuf
 import logcat.LogPriority
 import mihon.core.metro.AppCoroutineScope
+import tachiyomi.core.common.preference.profileFile
 import tachiyomi.core.common.storage.extension
 import tachiyomi.core.common.storage.nameWithoutExtension
 import tachiyomi.core.common.util.system.logcat
@@ -96,7 +97,7 @@ class DownloadCache(
         .stateIn(scope, SharingStarted.WhileSubscribed(), false)
 
     private val diskCacheFile: AtomicFile
-        get() = AtomicFile(File(context.cacheDir, "dl_index_cache_v3"))
+        get() = AtomicFile(File(context.cacheDir, context.profileFile("dl_index_cache_v3")))
 
     private val protoBuf = ProtoBuf {
         serializersModule = SerializersModule {

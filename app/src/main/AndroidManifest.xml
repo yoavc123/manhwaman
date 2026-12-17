@@ -50,6 +50,14 @@
         android:theme="@style/Theme.Tachiyomi">
 
         <activity
+            android:name=".ui.more.ProfileSwitchActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:process=":profile_switch"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
+
+        <activity
             android:name=".ui.main.MainActivity"
             android:exported="true"
             android:launchMode="singleTop"

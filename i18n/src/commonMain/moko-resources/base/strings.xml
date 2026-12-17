@@ -1115,4 +1115,12 @@
     <string name="move_category_to">Move category and its subcategories to</string>
     <string name="category_root">Top level</string>
     <string name="category_promote_children">Direct subcategories will move to the top level and keep their titles.</string>
+    <string name="local_profiles">Library profiles</string>
+    <string name="add_profile">Add profile</string>
+    <string name="rename_profile">Rename profile</string>
+    <string name="switch_profile">Switch profile</string>
+    <string name="profile_scope">Each profile has its own library, history, progress and settings. Files and installed extensions are shared. Anyone using this app can switch profiles.</string>
+    <string name="profile_restart">Switching restarts the app and cancels pending background tasks. Only the active profile receives scheduled updates and backups.</string>
+    <string name="profile_busy">Could not switch profiles. Wait for background work to finish and try again.</string>
+    <string name="profile_exists">This profile name is already in use.</string>
 </resources>

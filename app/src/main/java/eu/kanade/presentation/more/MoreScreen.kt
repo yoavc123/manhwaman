@@ -15,6 +15,7 @@ import mihon.icons.materialsymbols.rounded.CloudOff
 import mihon.icons.materialsymbols.rounded.Download
 import mihon.icons.materialsymbols.rounded.Eyeglasses2
 import mihon.icons.materialsymbols.rounded.Info
+import mihon.icons.materialsymbols.rounded.Person
 import mihon.icons.materialsymbols.rounded.QueryStats
 import mihon.icons.materialsymbols.rounded.Settings
 import mihon.icons.materialsymbols.rounded.Storage
@@ -28,6 +29,8 @@ import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
 fun MoreScreen(
+    profileName: String,
+    onClickProfiles: () -> Unit,
     downloadQueueStateProvider: () -> DownloadQueueState,
     downloadedOnly: Boolean,
     onDownloadedOnlyChange: (Boolean) -> Unit,
@@ -48,6 +51,14 @@ fun MoreScreen(
             item {
                 LogoHeader(
                     iconPadding = PaddingValues(vertical = 32.dp),
+                )
+            }
+            item {
+                TextPreferenceWidget(
+                    title = stringResource(MR.strings.local_profiles),
+                    subtitle = profileName,
+                    icon = MaterialSymbols.Rounded.Person,
+                    onPreferenceClick = onClickProfiles,
                 )
             }
             item {

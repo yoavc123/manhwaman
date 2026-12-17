@@ -3,7 +3,10 @@ package eu.kanade.tachiyomi.ui.more
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation3.runtime.result.ResultEffect
@@ -15,16 +18,20 @@ import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.core.preference.asState
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.presentation.more.MoreScreen
+import eu.kanade.presentation.more.ProfileDialog
 import eu.kanade.presentation.more.settings.screen.SettingsDataScreen
 import eu.kanade.presentation.more.settings.screen.openSettings
 import eu.kanade.tachiyomi.data.download.DownloadManager
+import eu.kanade.tachiyomi.data.profile.LocalProfiles
 import eu.kanade.tachiyomi.ui.home.TopLevelRoute
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import mihon.core.navigation.AboutRoute
 import mihon.core.navigation.CategoryRoute
 import mihon.core.navigation.DownloadQueueRoute
@@ -39,7 +46,28 @@ fun MoreTab() {
     val isTabletUi = isTabletUi()
     val viewModel = metroViewModel<MoreViewModel>()
     val downloadQueueState by viewModel.downloadQueueState.collectAsState()
+    val context = LocalContext.current
+    val profiles by viewModel.profiles.collectAsState()
+    var showProfiles by rememberSaveable { mutableStateOf(false) }
+    if (showProfiles) {
+        ProfileDialog(
+            profiles = profiles,
+            activeId = viewModel.activeId,
+            onSave = viewModel::saveProfile,
+            onSelect = { id ->
+                // Once the selected profile is persisted, rotation must not leave the old graph running.
+                withContext(NonCancellable) {
+                    viewModel.selectProfile(id).also { selected ->
+                        if (selected) ProfileSwitchActivity.restart(context.applicationContext)
+                    }
+                }
+            },
+            onDismiss = { showProfiles = false },
+        )
+    }
     MoreScreen(
+        profileName = profiles.first { it.id == viewModel.activeId }.name,
+        onClickProfiles = { showProfiles = true },
         downloadQueueStateProvider = { downloadQueueState },
         downloadedOnly = viewModel.downloadedOnly,
         onDownloadedOnlyChange = { viewModel.downloadedOnly = it },
@@ -65,9 +93,17 @@ fun MoreTab() {
 @ViewModelKey
 @ContributesIntoMap(AppScope::class)
 class MoreViewModel(
+    private val localProfiles: LocalProfiles,
     private val downloadManager: DownloadManager,
     preferences: BasePreferences,
 ) : ViewModel() {
+
+    val activeId = localProfiles.activeId
+    val profiles = localProfiles.profiles
+
+    suspend fun saveProfile(id: Long?, name: String) = localProfiles.save(id, name)
+
+    suspend fun selectProfile(id: Long) = localProfiles.select(id)
 
     var downloadedOnly by preferences.downloadedOnly.asState(viewModelScope)
     var incognitoMode by preferences.incognitoMode.asState(viewModelScope)

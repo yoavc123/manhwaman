@@ -17,6 +17,7 @@ import logcat.LogPriority
 import mihon.core.common.cache.TtlDiskCache
 import mihon.core.metro.AppCoroutineScope
 import okhttp3.Response
+import tachiyomi.core.common.preference.profileFile
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.model.Chapter
 import java.io.File
@@ -38,10 +39,10 @@ class ChapterCache(
     @AppCoroutineScope scope: CoroutineScope,
 ) {
 
-    private val root = File(context.cacheDir, "chapter_cache")
+    private val root = File(context.cacheDir, context.profileFile("chapter_cache"))
 
     // Out of the cache directory, so the system clearing that leaves the indexes
-    private val indexes = File(context.noBackupFilesDir, "chapter_cache")
+    private val indexes = File(context.noBackupFilesDir, context.profileFile("chapter_cache"))
 
     private val pageLists = TtlDiskCache(File(root, "pages"), File(indexes, "pages.index"), 1.hours, scope)
 

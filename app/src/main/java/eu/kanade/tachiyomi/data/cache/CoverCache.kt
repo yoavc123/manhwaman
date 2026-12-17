@@ -8,6 +8,7 @@ import eu.kanade.tachiyomi.util.storage.DiskUtil
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import mihon.core.metro.AppCoroutineScope
+import tachiyomi.core.common.preference.profileFile
 import tachiyomi.domain.manga.model.Manga
 import java.io.File
 import java.io.IOException
@@ -38,7 +39,7 @@ class CoverCache(
      */
     private val cacheDir by lazy { getCacheDir(COVERS_DIR) }
 
-    private val customCoverCacheDir by lazy { getCacheDir(CUSTOM_COVERS_DIR) }
+    private val customCoverCacheDir by lazy { getCacheDir(context.profileFile(CUSTOM_COVERS_DIR)) }
 
     private val customCoverNames = mutableSetOf<String>()
 
